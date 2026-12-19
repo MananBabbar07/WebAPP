@@ -42,6 +42,14 @@ export const DEFAULT_SOUND_LEVELS: SoundLevels = {
   lofi: 0,
 };
 
+const CHANNEL_SCALES: Record<SoundChannelId, number> = {
+  rain: 0.55,
+  brown: 0.45,
+  fireplace: 0.52,
+  cafe: 0.48,
+  lofi: 0.65,
+};
+
 class AmbientAudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
@@ -49,6 +57,7 @@ class AmbientAudioEngine {
   private initialized = false;
   private muted = false;
   private crackleTimer: number | null = null;
+  private crackleBuffer: AudioBuffer | null = null;
 
   private ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -98,6 +107,17 @@ class AmbientAudioEngine {
     }
 
     return buffer;
+  }
+
+  private getCrackleBuffer(ctx: AudioContext): AudioBuffer {
+    if (this.crackleBuffer) return this.crackleBuffer;
+    const popBuf = ctx.createBuffer(1, 512, ctx.sampleRate);
+    const data = popBuf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / 65);
+    }
+    this.crackleBuffer = popBuf;
+    return popBuf;
   }
 
   private initChannels() {
@@ -162,6 +182,10 @@ class AmbientAudioEngine {
     fireSrc.start();
     this.channelGains.fireplace = fireGain;
 
+    if (this.crackleTimer !== null) {
+      window.clearInterval(this.crackleTimer);
+    }
+
     this.crackleTimer = window.setInterval(() => {
       if (!this.ctx || !this.channelGains.fireplace || this.muted) return;
       if (this.channelGains.fireplace.gain.value < 0.03) return;
@@ -169,12 +193,7 @@ class AmbientAudioEngine {
 
       const now = this.ctx.currentTime;
       const pop = this.ctx.createBufferSource();
-      const popBuf = this.ctx.createBuffer(1, 512, this.ctx.sampleRate);
-      const data = popBuf.getChannelData(0);
-      for (let i = 0; i < data.length; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / 65);
-      }
-      pop.buffer = popBuf;
+      pop.buffer = this.getCrackleBuffer(this.ctx);
       const popFilter = this.ctx.createBiquadFilter();
       popFilter.type = 'bandpass';
       popFilter.frequency.value = 1800 + Math.random() * 2200;
@@ -257,8 +276,8 @@ class AmbientAudioEngine {
     (Object.keys(levels) as SoundChannelId[]).forEach((id) => {
       const gain = this.channelGains[id];
       if (!gain) return;
-      const scale = id === 'rain' ? 0.55 : id === 'brown' ? 0.45 : id === 'cafe' ? 0.48 : id === 'fireplace' ? 0.52 : 0.65;
-      gain.gain.setTargetAtTime(levels[id] * scale, now, 0.08);
+      const clamped = Math.min(1, Math.max(0, levels[id] ?? 0));
+      gain.gain.setTargetAtTime(clamped * CHANNEL_SCALES[id], now, 0.08);
     });
   }
 
@@ -266,7 +285,7 @@ class AmbientAudioEngine {
     const ctx = this.ensureContext();
     if (!ctx) return;
 
-    const now = ctx.currentTime;
+    const now = this.ctx.currentTime;
     const notes = type === 'focusEnd' ? [523.25, 659.25, 783.99] : [440, 554.37];
 
     notes.forEach((freq, i) => {
@@ -289,6 +308,9 @@ class AmbientAudioEngine {
       window.clearInterval(this.crackleTimer);
       this.crackleTimer = null;
     }
+    this.masterGain = null;
+    this.channelGains = {};
+    this.crackleBuffer = null;
     if (this.ctx) {
       void this.ctx.close();
       this.ctx = null;
@@ -298,4 +320,3 @@ class AmbientAudioEngine {
 }
 
 export const ambientAudio = new AmbientAudioEngine();
-
