@@ -1,5 +1,5 @@
 import { Check, Copy, Plus, Users } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { RoomPeer } from '../types';
 
 interface RoomBarProps {
@@ -22,11 +22,26 @@ export function RoomBar({
   const [editing, setEditing] = useState(false);
   const [draftCode, setDraftCode] = useState(roomCode);
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleCopy = () => {
     onCopyInvite();
     setCopied(true);
-    window.setTimeout(() => setCopied(false), 1800);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopied(false);
+      copyTimerRef.current = null;
+    }, 1800);
   };
 
   const handleJoin = (e: React.FormEvent) => {
@@ -37,6 +52,8 @@ export function RoomBar({
     }
     setEditing(false);
   };
+
+  const extraPeers = Math.max(0, peers.length - 5);
 
   return (
     <div className="rounded-3xl border border-stone-200/80 dark:border-white/[0.08] bg-white/80 dark:bg-white/[0.03] backdrop-blur-xl px-5 py-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
@@ -53,6 +70,13 @@ export function RoomBar({
                   type="text"
                   value={draftCode}
                   onChange={(e) => setDraftCode(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      setDraftCode(roomCode);
+                      setEditing(false);
+                    }
+                  }}
+                  aria-label="Room code"
                   className="px-2.5 py-0.5 rounded-lg text-xs font-mono bg-stone-100 dark:bg-white/10 border border-amber-500/50 focus:outline-none w-32"
                   autoFocus
                   onBlur={() => setEditing(false)}
@@ -67,6 +91,7 @@ export function RoomBar({
                 }}
                 className="text-sm font-semibold font-mono text-stone-900 dark:text-white hover:text-amber-600 dark:hover:text-amber-300 transition cursor-pointer"
                 title="Click to switch room"
+                aria-label={`Switch room, currently ${roomCode}`}
               >
                 #{roomCode}
               </button>
@@ -111,12 +136,21 @@ export function RoomBar({
               />
             </div>
           ))}
+          {extraPeers > 0 && (
+            <div
+              title={`${extraPeers} more in room`}
+              className="w-8 h-8 rounded-full border-2 border-white dark:border-[#0b0d11] bg-stone-100 dark:bg-white/10 text-stone-600 dark:text-stone-300 flex items-center justify-center text-[10px] font-semibold"
+            >
+              +{extraPeers}
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={handleCopy}
+            aria-label={copied ? 'Invite link copied' : 'Copy room invite link'}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border border-stone-200 dark:border-white/10 text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-white/10 transition cursor-pointer"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
@@ -127,6 +161,7 @@ export function RoomBar({
             onClick={onNewRoom}
             className="p-1.5 rounded-xl border border-stone-200 dark:border-white/10 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-white/10 transition cursor-pointer"
             title="Create new room"
+            aria-label="Create new room"
           >
             <Plus className="w-4 h-4" />
           </button>
@@ -135,4 +170,3 @@ export function RoomBar({
     </div>
   );
 }
-

@@ -1,4 +1,4 @@
-import { BarChart3, Clock, Flame, Sparkles, Trophy, X } from 'lucide-react';
+import { BarChart3, Clock, Download, Flame, Sparkles, Trophy, X } from 'lucide-react';
 import { calculateStreak, getMinutesByDate, todayKey } from '../lib/storage';
 import type { FocusSession } from '../types';
 
@@ -25,6 +25,16 @@ export function StatsModal({
   const totalMinutes = sessions.reduce((sum, s) => sum + s.durationMinutes, 0);
   const streak = calculateStreak(sessions);
   const goalPct = Math.min(100, Math.round((todayMinutes / Math.max(1, dailyGoalMinutes)) * 100));
+
+  const handleExport = () => {
+    const blob = new Blob([JSON.stringify(sessions, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `focusroom-sessions-${today}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   // Last 7 days bar chart
   const last7 = Array.from({ length: 7 }, (_, i) => {
@@ -60,8 +70,13 @@ export function StatsModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/50 backdrop-blur-xs" onClick={onClose} />
 
-      <div className="relative w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-3xl bg-[#faf8f4] dark:bg-[#101318] border border-stone-200 dark:border-white/[0.08] shadow-2xl p-6 animate-fade-up">
-        <div className="flex items-center justify-between mb-6">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Focus Stats and Streaks"
+        className="relative w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-3xl bg-[#faf8f4] dark:bg-[#101318] border border-stone-200 dark:border-white/[0.08] shadow-2xl p-6 animate-fade-up"
+      >
+        <div className="flex items-center justify-between mb-6 gap-2">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-300 flex items-center justify-center">
               <BarChart3 className="w-4 h-4" />
@@ -73,6 +88,17 @@ export function StatsModal({
           </div>
 
           <div className="flex items-center gap-2">
+            {sessions.length > 0 && (
+              <button
+                type="button"
+                onClick={handleExport}
+                aria-label="Export focus sessions as JSON"
+                title="Export JSON backup"
+                className="p-2 rounded-xl border border-stone-200 dark:border-white/10 text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-200/60 dark:hover:bg-white/10 transition cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -87,6 +113,7 @@ export function StatsModal({
             <button
               type="button"
               onClick={onClose}
+              aria-label="Close stats"
               className="p-2 rounded-xl text-stone-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-200/60 dark:hover:bg-white/10 transition cursor-pointer"
             >
               <X className="w-4 h-4" />
@@ -139,22 +166,25 @@ export function StatsModal({
               Daily goal: {dailyGoalMinutes}m
             </span>
           </div>
-          <div className="grid grid-cols-7 gap-2 items-end h-28">
+          <div className="grid grid-cols-7 gap-2 h-32">
             {last7.map((d) => {
               const heightPct = d.minutes > 0 ? Math.max(10, Math.round((d.minutes / maxDayMin) * 100)) : 4;
               return (
-                <div key={d.key} className="flex flex-col items-center gap-1.5 h-full justify-end">
-                  <span className="text-[10px] font-mono text-stone-400 dark:text-stone-500">
+                <div key={d.key} className="flex flex-col items-center gap-1.5 h-full">
+                  <span className="text-[10px] font-mono text-stone-400 dark:text-stone-500 h-3.5">
                     {d.minutes > 0 ? `${d.minutes}m` : ''}
                   </span>
-                  <div
-                    className={`w-full max-w-9 rounded-t-lg transition-all ${
-                      d.minutes > 0
-                        ? 'bg-amber-500 dark:bg-amber-400'
-                        : 'bg-stone-200/70 dark:bg-white/[0.06]'
-                    }`}
-                    style={{ height: `${heightPct}%` }}
-                  />
+                  <div className="flex-1 w-full flex items-end justify-center">
+                    <div
+                      className={`w-full max-w-9 rounded-t-lg transition-all ${
+                        d.minutes > 0
+                          ? 'bg-amber-500 dark:bg-amber-400'
+                          : 'bg-stone-200/70 dark:bg-white/[0.06]'
+                      }`}
+                      style={{ height: `${heightPct}%` }}
+                      aria-label={`${d.label}: ${d.minutes} minutes`}
+                    />
+                  </div>
                   <span className="text-[11px] text-stone-500 dark:text-stone-400">{d.label}</span>
                 </div>
               );
@@ -182,6 +212,7 @@ export function StatsModal({
               <div
                 key={day.key}
                 title={`${day.key}: ${day.mins} min`}
+                aria-label={`${day.key}: ${day.mins} minutes`}
                 className={`w-3.5 h-3.5 rounded-[4px] ${heatColor(day.mins)}`}
               />
             ))}
@@ -224,4 +255,3 @@ export function StatsModal({
     </div>
   );
 }
-

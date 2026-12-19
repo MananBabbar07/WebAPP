@@ -8,7 +8,39 @@ const KEYS = {
   checkins: 'focusroom.checkins.v1',
   sounds: 'focusroom.sounds.v1',
   intention: 'focusroom.intention.v1',
-};
+} as const;
+
+const ROOM_WORDS = [
+  'amber',
+  'cedar',
+  'ember',
+  'linen',
+  'mist',
+  'pine',
+  'quiet',
+  'river',
+  'sage',
+  'still',
+] as const;
+
+const DEFAULT_TASKS: TaskItem[] = [
+  {
+    id: 'welcome-1',
+    title: 'Pick your single focus intention for this sprint',
+    completed: false,
+    estimatedPomos: 1,
+    completedPomos: 0,
+    createdAt: Date.now(),
+  },
+  {
+    id: 'welcome-2',
+    title: 'Try the Groq Coach to break down a bigger goal',
+    completed: false,
+    estimatedPomos: 1,
+    completedPomos: 0,
+    createdAt: Date.now(),
+  },
+];
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'dark',
@@ -50,7 +82,11 @@ export function saveJson<T>(key: string, value: T): void {
 }
 
 export function loadSettings(): AppSettings {
-  return { ...DEFAULT_SETTINGS, ...loadJson<Partial<AppSettings>>(KEYS.settings, {}) };
+  const saved = loadJson<unknown>(KEYS.settings, {});
+  const partial = saved && typeof saved === 'object' && !Array.isArray(saved)
+    ? (saved as Partial<AppSettings>)
+    : {};
+  return { ...DEFAULT_SETTINGS, ...partial };
 }
 
 export function saveSettings(settings: AppSettings) {
@@ -58,24 +94,8 @@ export function saveSettings(settings: AppSettings) {
 }
 
 export function loadTasks(): TaskItem[] {
-  return loadJson<TaskItem[]>(KEYS.tasks, [
-    {
-      id: 'welcome-1',
-      title: 'Pick your single focus intention for this sprint',
-      completed: false,
-      estimatedPomos: 1,
-      completedPomos: 0,
-      createdAt: Date.now(),
-    },
-    {
-      id: 'welcome-2',
-      title: 'Try the Groq Coach to break down a bigger goal',
-      completed: false,
-      estimatedPomos: 1,
-      completedPomos: 0,
-      createdAt: Date.now(),
-    },
-  ]);
+  const saved = loadJson<unknown>(KEYS.tasks, DEFAULT_TASKS);
+  return Array.isArray(saved) ? (saved as TaskItem[]) : DEFAULT_TASKS;
 }
 
 export function saveTasks(tasks: TaskItem[]) {
@@ -83,7 +103,8 @@ export function saveTasks(tasks: TaskItem[]) {
 }
 
 export function loadSessions(): FocusSession[] {
-  return loadJson<FocusSession[]>(KEYS.sessions, []);
+  const saved = loadJson<unknown>(KEYS.sessions, []);
+  return Array.isArray(saved) ? (saved as FocusSession[]) : [];
 }
 
 export function saveSessions(sessions: FocusSession[]) {
@@ -91,7 +112,8 @@ export function saveSessions(sessions: FocusSession[]) {
 }
 
 export function loadCheckIns(): CheckInEntry[] {
-  return loadJson<CheckInEntry[]>(KEYS.checkins, []);
+  const saved = loadJson<unknown>(KEYS.checkins, []);
+  return Array.isArray(saved) ? (saved as CheckInEntry[]) : [];
 }
 
 export function saveCheckIns(checkins: CheckInEntry[]) {
@@ -99,7 +121,11 @@ export function saveCheckIns(checkins: CheckInEntry[]) {
 }
 
 export function loadSoundLevels(): SoundLevels {
-  return { ...DEFAULT_SOUND_LEVELS, ...loadJson<Partial<SoundLevels>>(KEYS.sounds, {}) };
+  const saved = loadJson<unknown>(KEYS.sounds, {});
+  const partial = saved && typeof saved === 'object' && !Array.isArray(saved)
+    ? (saved as Partial<SoundLevels>)
+    : {};
+  return { ...DEFAULT_SOUND_LEVELS, ...partial };
 }
 
 export function saveSoundLevels(levels: SoundLevels) {
@@ -118,7 +144,7 @@ export function saveIntention(intention: string) {
   try {
     localStorage.setItem(KEYS.intention, intention);
   } catch {
-    // ignore
+    // Ignore storage quota issues
   }
 }
 
@@ -149,9 +175,7 @@ export function getMinutesByDate(sessions: FocusSession[]): Map<string, number> 
 }
 
 export function generateRoomCode(): string {
-  const words = ['amber', 'cedar', 'ember', 'linen', 'mist', 'pine', 'quiet', 'river', 'sage', 'still'];
-  const word = words[Math.floor(Math.random() * words.length)];
-  const num = Math.floor(100 + Math.random() * 899);
+  const word = ROOM_WORDS[Math.floor(Math.random() * ROOM_WORDS.length)];
+  const num = Math.floor(100 + Math.random() * 900);
   return `${word}-${num}`;
 }
-

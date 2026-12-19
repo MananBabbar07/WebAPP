@@ -8,6 +8,9 @@ import type {
 } from '../types';
 import { calculateStreak, todayKey } from './storage';
 
+const DEFAULT_MODEL = 'llama-3.3-70b-versatile';
+const REQUEST_TIMEOUT_MS = 30_000;
+
 export interface AgentContextSnapshot {
   mode: TimerMode;
   isRunning: boolean;
@@ -27,11 +30,13 @@ export interface AgentStatus {
 
 export async function fetchAgentStatus(): Promise<AgentStatus> {
   try {
-    const res = await fetch('/api/agent/status');
-    if (!res.ok) return { hasServerKey: false, defaultModel: 'llama-3.3-70b-versatile' };
+    const res = await fetch('/api/agent/status', {
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!res.ok) return { hasServerKey: false, defaultModel: DEFAULT_MODEL };
     return (await res.json()) as AgentStatus;
   } catch {
-    return { hasServerKey: false, defaultModel: 'llama-3.3-70b-versatile' };
+    return { hasServerKey: false, defaultModel: DEFAULT_MODEL };
   }
 }
 
@@ -88,11 +93,18 @@ Rules:
 - Do not wrap the JSON in markdown fences.`;
 }
 
+function stripCodeFences(raw: string): string {
+  const trimmed = raw.trim();
+  const match = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  return match ? match[1].trim() : trimmed;
+}
+
 function sanitizeActions(raw: unknown): AgentAction[] {
   if (!Array.isArray(raw)) return [];
   const valid: AgentAction[] = [];
 
   for (const item of raw) {
+    if (valid.length >= 4) break;
     if (!item || typeof item !== 'object') continue;
     const obj = item as Record<string, unknown>;
 
@@ -157,17 +169,26 @@ export async function runGroqAgent(params: {
     headers['x-groq-api-key'] = params.apiKey.trim();
   }
 
-  const res = await fetch('/api/agent', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      model: params.model || 'llama-3.3-70b-versatile',
-      messages,
-      temperature: 0.55,
-      max_tokens: 900,
-      response_format: { type: 'json_object' },
-    }),
-  });
+  let res: Response;
+  try {
+    res = await fetch('/api/agent', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        model: params.model || DEFAULT_MODEL,
+        messages,
+        temperature: 0.55,
+        max_tokens: 900,
+        response_format: { type: 'json_object' },
+      }),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+  } catch (err) {
+    if (err instanceof Error && err.name === 'TimeoutError') {
+      throw new Error('Coach took too long to respond. Please try again.');
+    }
+    throw err;
+  }
 
   const data = (await res.json().catch(() => ({}))) as {
     error?: { message?: string } | string;
@@ -187,12 +208,13 @@ export async function runGroqAgent(params: {
     throw new Error('The agent returned an empty response.');
   }
 
+  const cleaned = stripCodeFences(rawContent);
   try {
-    const parsed = JSON.parse(rawContent) as { reply?: unknown; actions?: unknown };
+    const parsed = JSON.parse(cleaned) as { reply?: unknown; actions?: unknown };
     const reply =
       typeof parsed.reply === 'string' && parsed.reply.trim()
         ? parsed.reply.trim()
-        : rawContent;
+        : cleaned;
     return {
       reply,
       actions: sanitizeActions(parsed.actions),
@@ -201,4 +223,3 @@ export async function runGroqAgent(params: {
     return { reply: rawContent, actions: [] };
   }
 }
-

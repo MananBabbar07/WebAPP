@@ -63,6 +63,7 @@ export function TimerCard({
   const dashOffset = circumference * (1 - progress);
 
   const isFocus = mode === 'focus';
+  const cycleCount = completedTodayCount === 0 ? 0 : ((completedTodayCount - 1) % 4) + 1;
   const accentStroke = isFocus ? '#f59e0b' : mode === 'shortBreak' ? '#34d399' : '#60a5fa';
   const glowColor = isFocus
     ? 'bg-amber-500/15 dark:bg-amber-500/12'
@@ -85,13 +86,18 @@ export function TimerCard({
 
       {/* Mode Switcher */}
       <div className="relative flex flex-wrap items-center justify-between gap-3 mb-6">
-        <div className="inline-flex items-center p-1 rounded-full bg-stone-100 dark:bg-white/[0.05] border border-stone-200/70 dark:border-white/[0.06]">
+        <div
+          className="inline-flex items-center p-1 rounded-full bg-stone-100 dark:bg-white/[0.05] border border-stone-200/70 dark:border-white/[0.06]"
+          role="group"
+          aria-label="Timer mode"
+        >
           {(['focus', 'shortBreak', 'longBreak'] as TimerMode[]).map((m) => {
             const active = mode === m;
             return (
               <button
                 key={m}
                 type="button"
+                aria-pressed={active}
                 onClick={() => onModeChange(m)}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   active
@@ -112,6 +118,7 @@ export function TimerCard({
               onClick={onOpenCoach}
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium text-amber-700 dark:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 transition cursor-pointer"
               title="Ask Groq Focus Coach (A)"
+              aria-label="Open Groq Focus Coach"
             >
               <Sparkles className="w-3.5 h-3.5" />
               Coach
@@ -122,6 +129,7 @@ export function TimerCard({
             onClick={onEnterZen}
             className="p-2 rounded-full text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-white/10 transition cursor-pointer"
             title={zenMode ? 'Exit Zen Mode (Z / Esc)' : 'Enter Zen Mode (Z)'}
+            aria-label={zenMode ? 'Exit Zen Mode' : 'Enter Zen Mode'}
           >
             <Maximize2 className="w-4 h-4" />
           </button>
@@ -131,7 +139,7 @@ export function TimerCard({
       {/* Timer Ring */}
       <div className="relative flex flex-col items-center justify-center my-2">
         <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
-          <svg width={size} height={size} className="-rotate-90">
+          <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
             <circle
               cx={size / 2}
               cy={size / 2}
@@ -163,21 +171,19 @@ export function TimerCard({
               className={`font-mono-timer font-semibold tracking-tight text-stone-900 dark:text-white select-none ${
                 zenMode ? 'text-7xl md:text-8xl' : 'text-6xl md:text-[68px]'
               }`}
+              aria-live="off"
             >
               {formatTime(secondsLeft)}
             </span>
             <div className="mt-3 flex items-center gap-1.5">
-              {[0, 1, 2, 3].map((dot) => {
-                const filled = dot < completedTodayCount % 4 || (completedTodayCount > 0 && completedTodayCount % 4 === 0 && dot < 4);
-                return (
-                  <span
-                    key={dot}
-                    className={`w-1.5 h-1.5 rounded-full transition-colors ${
-                      filled ? 'bg-amber-500' : 'bg-stone-300 dark:bg-white/15'
-                    }`}
-                  />
-                );
-              })}
+              {[0, 1, 2, 3].map((dot) => (
+                <span
+                  key={dot}
+                  className={`w-1.5 h-1.5 rounded-full transition-colors ${
+                    dot < cycleCount ? 'bg-amber-500' : 'bg-stone-300 dark:bg-white/15'
+                  }`}
+                />
+              ))}
               <span className="ml-1.5 text-xs text-stone-500 dark:text-stone-400">
                 {completedTodayCount} today
               </span>
@@ -224,7 +230,7 @@ export function TimerCard({
           }`}
         >
           {isRunning ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current" />}
-          {isRunning ? 'Pause' : 'Start Focus'}
+          {isRunning ? 'Pause' : isFocus ? 'Start Focus' : 'Start Break'}
         </button>
 
         <button
@@ -241,13 +247,14 @@ export function TimerCard({
       {/* Presets & Keyboard hints */}
       {!zenMode && (
         <div className="relative mt-6 pt-5 border-t border-stone-200/70 dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5" role="group" aria-label="Timer presets">
             {TIMER_PRESETS.map((preset) => {
               const selected = focusMinutes === preset.focus;
               return (
                 <button
                   key={preset.id}
                   type="button"
+                  aria-pressed={selected}
                   onClick={() => onSelectPreset(preset)}
                   className={`px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
                     selected
@@ -285,4 +292,3 @@ export function TimerCard({
     </div>
   );
 }
-
