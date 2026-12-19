@@ -82,7 +82,7 @@ export default function App() {
 
   // Timer state
   const [mode, setMode] = useState<TimerMode>('focus');
-  const [secondsLeft, setSecondsLeft] = useState<number>(() => durationForMode('focus', loadSettings()));
+  const [secondsLeft, setSecondsLeft] = useState<number>(() => durationForMode('focus', settings));
   const [isRunning, setIsRunning] = useState(false);
 
   // Panels & modals
@@ -104,12 +104,25 @@ export default function App() {
   // Real cross-tab peers
   const clientIdRef = useRef<string>(`tab-${Math.random().toString(36).slice(2, 9)}`);
   const channelRef = useRef<BroadcastChannel | null>(null);
-  const [remotePeers, setRemotePeers] = useState<Map<string, RoomPeer>>(new Map());
+  const [remotePeers, setRemotePeers] = useState>(new Map());
 
   const showToast = useCallback((message: string) => {
     setToast(message);
-    if (toastTimer.current) window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 2600);
+    if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimer.current = null;
+    }, 2600);
+  }, []);
+
+  // Cleanup toast timer & audio context on unmount
+  useEffect(() => {
+    return () => {
+      if (toastTimer.current !== null) {
+        window.clearTimeout(toastTimer.current);
+      }
+      ambientAudio.dispose();
+    };
   }, []);
 
   // Apply theme class to <html>
@@ -863,11 +876,14 @@ export default function App() {
 
       {/* Toast */}
       {toast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-stone-900 dark:bg-white text-white dark:text-stone-950 text-xs font-medium shadow-xl animate-fade-up pointer-events-none">
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-stone-900 dark:bg-white text-white dark:text-stone-950 text-xs font-medium shadow-xl animate-fade-up pointer-events-none"
+        >
           {toast}
         </div>
       )}
     </div>
   );
 }
-
