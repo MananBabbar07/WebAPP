@@ -52,6 +52,8 @@ export function SoundMixer({
         <button
           type="button"
           onClick={onToggleMute}
+          aria-label={muted ? 'Unmute ambient sound' : 'Mute ambient sound'}
+          aria-pressed={muted}
           className={`p-2 rounded-xl border transition cursor-pointer ${
             muted
               ? 'bg-red-500/10 border-red-500/30 text-red-500'
@@ -74,6 +76,7 @@ export function SoundMixer({
               key={preset.id}
               type="button"
               onClick={() => onApplyPreset(preset.id)}
+              aria-pressed={matches}
               className={`px-2.5 py-2 rounded-xl text-xs font-medium transition border text-left cursor-pointer ${
                 matches
                   ? 'bg-amber-500/15 border-amber-500/35 text-amber-800 dark:text-amber-200'
@@ -92,13 +95,18 @@ export function SoundMixer({
         {CHANNELS.map(({ id, label, icon: Icon, color }) => {
           const val = levels[id] ?? 0;
           const pct = Math.round(val * 100);
+          const displayPct = muted ? 0 : pct;
+          const isActive = val > 0.02 && !muted;
+
           return (
             <div key={id} className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => onChangeLevel(id, val > 0.02 ? 0 : 0.45)}
+                aria-label={`${val > 0.02 ? 'Mute' : 'Enable'} ${label}`}
+                aria-pressed={isActive}
                 className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition cursor-pointer ${
-                  val > 0.02 && !muted
+                  isActive
                     ? 'bg-stone-900/5 dark:bg-white/10 ' + color
                     : 'bg-stone-100 dark:bg-white/[0.04] text-stone-400 dark:text-stone-500 hover:text-stone-600 dark:hover:text-stone-300'
                 }`}
@@ -123,9 +131,10 @@ export function SoundMixer({
                   onChange={(e) => onChangeLevel(id, parseFloat(e.target.value))}
                   className="mixer-slider w-full"
                   style={{
-                    background: `linear-gradient(to right, #f59e0b ${pct}%, rgba(120,113,108,0.22) ${pct}%)`,
+                    background: `linear-gradient(to right, #f59e0b ${displayPct}%, rgba(120,113,108,0.22) ${displayPct}%)`,
                   }}
                   aria-label={`${label} volume`}
+                  aria-valuetext={muted ? 'Muted' : `${pct}%`}
                 />
               </div>
             </div>
@@ -135,4 +144,3 @@ export function SoundMixer({
     </div>
   );
 }
-
