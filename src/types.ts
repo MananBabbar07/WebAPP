@@ -2,7 +2,13 @@ export type TimerMode = 'focus' | 'shortBreak' | 'longBreak';
 
 export type SoundChannelId = 'rain' | 'brown' | 'fireplace' | 'cafe' | 'lofi';
 
+export type SoundPresetId = 'deep-work' | 'rainy-cafe' | 'night-study' | 'silent';
+
 export type SoundLevels = Record<SoundChannelId, number>;
+
+export type ThemeMode = 'dark' | 'light';
+
+export type PeerStatus = 'focusing' | 'break' | 'idle';
 
 export interface TimerPreset {
   id: string;
@@ -43,14 +49,14 @@ export interface RoomPeer {
   id: string;
   name: string;
   avatar: string;
-  status: 'focusing' | 'break' | 'idle';
+  status: PeerStatus;
   intention: string;
   isSelf?: boolean;
   isAmbient?: boolean;
 }
 
 export interface AppSettings {
-  theme: 'dark' | 'light';
+  theme: ThemeMode;
   displayName: string;
   notificationsEnabled: boolean;
   ambientPresence: boolean;
@@ -82,7 +88,7 @@ export type AgentAction =
     }
   | {
       type: 'set_sound_preset';
-      presetId: 'deep-work' | 'rainy-cafe' | 'night-study' | 'silent';
+      presetId: SoundPresetId;
     }
   | {
       type: 'start_timer';
@@ -102,11 +108,26 @@ export interface AgentResponsePayload {
   actions?: AgentAction[];
 }
 
-export interface RoomSyncMessage {
+interface RoomSyncBase {
   roomCode: string;
   senderId: string;
   senderName: string;
-  kind: 'timer' | 'checkin' | 'presence' | 'request_presence';
-  payload?: unknown;
 }
 
+export type RoomSyncMessage =
+  | (RoomSyncBase & {
+      kind: 'timer';
+      payload: { mode: TimerMode; secondsLeft: number; isRunning: boolean };
+    })
+  | (RoomSyncBase & {
+      kind: 'checkin';
+      payload: CheckInEntry;
+    })
+  | (RoomSyncBase & {
+      kind: 'presence';
+      payload: RoomPeer;
+    })
+  | (RoomSyncBase & {
+      kind: 'request_presence';
+      payload?: undefined;
+    });
