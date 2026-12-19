@@ -77,9 +77,11 @@ export function TaskPanel({
 
       {/* Tabs */}
       <div className="flex items-center justify-between border-b border-stone-200/70 dark:border-white/[0.06] mb-3.5 pb-2">
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1" role="tablist" aria-label="Task panel views">
           <button
             type="button"
+            role="tab"
+            aria-selected={tab === 'tasks'}
             onClick={() => setTab('tasks')}
             className={`px-3 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
               tab === 'tasks'
@@ -91,6 +93,8 @@ export function TaskPanel({
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={tab === 'feed'}
             onClick={() => setTab('feed')}
             className={`px-3 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
               tab === 'feed'
@@ -125,6 +129,7 @@ export function TaskPanel({
               value={newTask}
               onChange={(e) => setNewTask(e.target.value)}
               placeholder="Add a task..."
+              aria-label="New task title"
               className="flex-1 min-w-0 px-3 py-2 rounded-xl text-sm bg-stone-50 dark:bg-white/[0.04] border border-stone-200/80 dark:border-white/[0.08] focus:outline-none focus:ring-2 focus:ring-amber-500/40 placeholder:text-stone-400 dark:placeholder:text-stone-500"
             />
             <select
@@ -132,6 +137,7 @@ export function TaskPanel({
               onChange={(e) => setDraftPomos(Number(e.target.value))}
               className="px-2 py-2 rounded-xl text-xs bg-stone-50 dark:bg-white/[0.04] border border-stone-200/80 dark:border-white/[0.08] text-stone-700 dark:text-stone-200 cursor-pointer"
               title="Estimated pomodoros"
+              aria-label="Estimated pomodoros"
             >
               {[1, 2, 3, 4].map((n) => (
                 <option key={n} value={n} className="dark:bg-stone-900">
@@ -141,7 +147,8 @@ export function TaskPanel({
             </select>
             <button
               type="submit"
-              className="p-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 transition cursor-pointer"
+              disabled={!newTask.trim()}
+              className="p-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-stone-950 transition cursor-pointer"
               aria-label="Add task"
             >
               <Plus className="w-4 h-4" />
@@ -170,7 +177,7 @@ export function TaskPanel({
                     type="button"
                     onClick={() => onToggleTask(task.id)}
                     className="w-4 h-4 rounded-full border border-stone-300 dark:border-white/25 hover:border-amber-500 flex items-center justify-center shrink-0 transition cursor-pointer"
-                    aria-label="Complete task"
+                    aria-label={`Complete task: ${task.title}`}
                   />
                   <span className="flex-1 text-sm text-stone-800 dark:text-stone-100 truncate">
                     {task.title}
@@ -181,10 +188,11 @@ export function TaskPanel({
                   <button
                     type="button"
                     onClick={() => onPinTask(task)}
+                    aria-label={`Pin "${task.title}" as current intention`}
                     className={`p-1 rounded-lg transition cursor-pointer ${
                       isPinned
                         ? 'text-amber-500'
-                        : 'text-stone-400 opacity-0 group-hover:opacity-100 hover:text-amber-500'
+                        : 'text-stone-400 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 hover:text-amber-500'
                     }`}
                     title="Pin as current intention"
                   >
@@ -193,7 +201,8 @@ export function TaskPanel({
                   <button
                     type="button"
                     onClick={() => onDeleteTask(task.id)}
-                    className="p-1 rounded-lg text-stone-400 opacity-0 group-hover:opacity-100 hover:text-red-500 transition cursor-pointer"
+                    aria-label={`Delete task: ${task.title}`}
+                    className="p-1 rounded-lg text-stone-400 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 hover:text-red-500 transition cursor-pointer"
                     title="Delete task"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -216,7 +225,7 @@ export function TaskPanel({
                       type="button"
                       onClick={() => onToggleTask(task.id)}
                       className="w-4 h-4 rounded-full bg-emerald-500 text-stone-950 flex items-center justify-center shrink-0 cursor-pointer"
-                      aria-label="Reopen task"
+                      aria-label={`Reopen task: ${task.title}`}
                     >
                       <Check className="w-2.5 h-2.5 stroke-[3]" />
                     </button>
@@ -226,7 +235,8 @@ export function TaskPanel({
                     <button
                       type="button"
                       onClick={() => onDeleteTask(task.id)}
-                      className="p-1 rounded-lg text-stone-400 opacity-0 group-hover:opacity-100 hover:text-red-500 transition cursor-pointer"
+                      aria-label={`Delete completed task: ${task.title}`}
+                      className="p-1 rounded-lg text-stone-400 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 hover:text-red-500 transition cursor-pointer"
                     >
                       <Trash2 className="w-3 h-3" />
                     </button>
@@ -279,4 +289,3 @@ export function TaskPanel({
     </div>
   );
 }
-
