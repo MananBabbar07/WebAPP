@@ -1,4 +1,5 @@
 const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
+const UPSTREAM_TIMEOUT_MS = 30_000;
 
 export default async function handler(req, res) {
   if (req.method === 'GET') {
@@ -22,10 +23,23 @@ export default async function handler(req, res) {
     });
   }
 
+  let body;
   try {
-    const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
-    const model = body.model || process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+    body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+  } catch {
+    return res.status(400).json({ error: 'Invalid JSON in request body' });
+  }
 
+  if (!Array.isArray(body.messages) || body.messages.length === 0) {
+    return res.status(400).json({ error: 'messages must be a non-empty array' });
+  }
+
+  const model =
+    typeof body.model === 'string' && body.model.trim()
+      ? body.model.trim()
+      : process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+
+  try {
     const upstream = await fetch(GROQ_ENDPOINT, {
       method: 'POST',
       headers: {
@@ -34,19 +48,31 @@ export default async function handler(req, res) {
       },
       body: JSON.stringify({
         model,
-        messages: Array.isArray(body.messages) ? body.messages : [],
+        messages: body.messages,
         temperature: typeof body.temperature === 'number' ? body.temperature : 0.6,
         max_tokens: typeof body.max_tokens === 'number' ? body.max_tokens : 900,
         ...(body.response_format ? { response_format: body.response_format } : {}),
       }),
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
 
-    const data = await upstream.json();
+    const rawText = await upstream.text();
+    let data;
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      return res.status(upstream.status).json({ error: rawText || 'Invalid upstream response' });
+    }
+
     return res.status(upstream.status).json(data);
   } catch (err) {
-    return res.status(500).json({
-      error: err instanceof Error ? err.message : 'Internal server error',
+    const isTimeout = err instanceof Error && err.name === 'TimeoutError';
+    return res.status(isTimeout ? 504 : 500).json({
+      error: isTimeout
+        ? 'Upstream Groq request timed out'
+        : err instanceof Error
+          ? err.message
+          : 'Internal server error',
     });
   }
 }
-

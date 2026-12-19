@@ -4,6 +4,27 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>FocusRoom — Ambient Co-Working & AI Focus Coach</title>
+    <meta
+      name="description"
+      content="An ambient co-working and accountability web app with a Pomodoro timer, procedural Web Audio mixer, shared rooms, and a Groq AI focus coach."
+    />
+    <meta name="theme-color" content="#09090b" />
+
+    <!-- Open Graph / link previews for shared room invites -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="FocusRoom — Ambient Co-Working & AI Focus Coach" />
+    <meta
+      property="og:description"
+      content="Join a focus room with a Pomodoro timer, offline ambient sound mixer, and an AI focus coach."
+    />
+
+    <!-- Inline SVG favicon to prevent 404 requests for /favicon.ico -->
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2318181b' stroke='%23f59e0b' stroke-width='3'/%3E%3Cpath d='M16 9v7l4.5 2.5' fill='none' stroke='%23f4f4f5' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -12,8 +33,8 @@
     />
   </head>
   <body>
+    <noscript>FocusRoom requires JavaScript to run the timer, sound mixer, and AI coach.</noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

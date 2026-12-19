@@ -2,12 +2,17 @@
   "name": "focusroom",
   "private": true,
   "version": "0.1.0",
+  "description": "An ambient co-working and accountability web app with Pomodoro timer, procedural audio mixer, and Groq AI focus coach.",
   "type": "module",
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\""
   },
   "dependencies": {
     "lucide-react": "^0.469.0",
@@ -24,4 +29,3 @@
     "vite": "^6.0.7"
   }
 }
-
