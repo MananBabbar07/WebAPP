@@ -1,5 +1,5 @@
 import { Eye, EyeOff, KeyRound, Settings, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { AppSettings } from '../types';
 
 interface SettingsModalProps {
@@ -25,6 +25,12 @@ export function SettingsModal({
 }: SettingsModalProps) {
   const [showKey, setShowKey] = useState(false);
 
+  useEffect(() => {
+    if (!open) {
+      setShowKey(false);
+    }
+  }, [open]);
+
   if (!open) return null;
 
   const setField = <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => {
@@ -35,7 +41,12 @@ export function SettingsModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/50 backdrop-blur-xs" onClick={onClose} />
 
-      <div className="relative w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-3xl bg-[#faf8f4] dark:bg-[#101318] border border-stone-200 dark:border-white/[0.08] shadow-2xl p-6 animate-fade-up">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Workspace Settings"
+        className="relative w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-3xl bg-[#faf8f4] dark:bg-[#101318] border border-stone-200 dark:border-white/[0.08] shadow-2xl p-6 animate-fade-up"
+      >
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-300 flex items-center justify-center">
@@ -49,6 +60,7 @@ export function SettingsModal({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close settings"
             className="p-2 rounded-xl text-stone-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-200/60 dark:hover:bg-white/10 transition cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -79,15 +91,27 @@ export function SettingsModal({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-stone-600 dark:text-stone-300 mb-1">
-                Groq API Key {hasServerKey ? '(optional override)' : '(saved only in this browser)'}
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-medium text-stone-600 dark:text-stone-300">
+                  Groq API Key {hasServerKey ? '(optional override)' : '(saved only in this browser)'}
+                </label>
+                {settings.groqApiKey && (
+                  <button
+                    type="button"
+                    onClick={() => setField('groqApiKey', '')}
+                    className="text-[11px] text-stone-400 hover:text-red-500 dark:hover:text-red-400 transition cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
               <div className="relative">
                 <input
                   type={showKey ? 'text' : 'password'}
                   value={settings.groqApiKey}
                   onChange={(e) => setField('groqApiKey', e.target.value)}
                   placeholder="gsk_..."
+                  autoComplete="off"
                   className="w-full pr-10 px-3 py-2 rounded-xl text-sm font-mono bg-stone-50 dark:bg-white/[0.04] border border-stone-200 dark:border-white/[0.09] focus:outline-none focus:ring-2 focus:ring-amber-500/40"
                 />
                 <button
@@ -207,7 +231,17 @@ export function SettingsModal({
                     onChange={(e) => {
                       const checked = e.target.checked;
                       if (toggle.key === 'notificationsEnabled' && checked && 'Notification' in window) {
-                        void Notification.requestPermission();
+                        if (Notification.permission === 'denied') {
+                          setField('notificationsEnabled', false);
+                          return;
+                        }
+                        if (Notification.permission === 'default') {
+                          void Notification.requestPermission().then((perm) => {
+                            if (perm !== 'granted') {
+                              setField('notificationsEnabled', false);
+                            }
+                          });
+                        }
                       }
                       setField(toggle.key, checked);
                     }}
@@ -232,4 +266,3 @@ export function SettingsModal({
     </div>
   );
 }
-
