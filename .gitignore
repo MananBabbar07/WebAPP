@@ -5,5 +5,5 @@ dist
 *.local
 .DS_Store
 
-
+.env.example
 *.tsbuildinfo
